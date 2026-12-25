@@ -1,258 +1,566 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <title>🎙️ 실시간 회의실 (녹음 · AI 부관)</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🎙️ 실시간 회의 녹음실</title>
   <style>
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
-      margin: 0; padding: 12px;
-      background: #080d11; color: #eef7f2;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+      margin: 0;
+      padding: 12px;
+      background: #070d12;
+      color: #e6f2ec;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Noto Sans KR", sans-serif;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-width: 540px;
+      margin-left: auto;
+      margin-right: auto;
     }
-    .studio {
-      max-width: 480px; margin: 0 auto;
-      background: #10181f; border: 1.5px solid #284654;
-      border-radius: 12px; padding: 15px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    .card {
+      background: #0e1820;
+      border: 1px solid #243b4a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      flex: none;
     }
-    .top {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px; border-radius: 999px;
-      font-size: 12px; font-weight: 900;
-      background: #2b1010; color: #fca5a5; border: 1px solid #ef4444;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      background: #13222d;
+      border: 1px solid #2c4a5e;
+      color: #cfe6f5;
     }
-    .pill.live { background: #0c2917; color: #86ff73; border-color: #22c55e; }
-    .pill.paused { background: #2c2107; color: #fde047; border-color: #eab308; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: blink 1s infinite; }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    .pill.live {
+      background: #2f0d0d;
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+    .pill.paused {
+      background: #29220a;
+      border-color: #eab308;
+      color: #fef08a;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .pill.live .dot {
+      background: #ff4545;
+      box-shadow: 0 0 8px #ff4545;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
 
-    .top-tools { display: flex; align-items: center; gap: 6px; }
     .mini-btn {
-      padding: 5px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 900;
-      background: #0c202c; border: 1px solid #38bdf8; color: #bae6fd;
-      cursor: pointer; font-family: inherit;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid #2b4557;
+      background: #10202b;
+      color: #bfe6ff;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
     }
-    .mini-btn.off { background: #141c21; border-color: #3a4a54; color: #879ca8; }
-    .mini-btn.stop { background: #3b1010; border-color: #ef4444; color: #fecaca; display: none; }
+    .mini-btn.off { color: #7a93a3; border-color: #21323d; background: #0b1318; }
+    .mini-btn.warn { color: #fecaca; border-color: #ef4444; background: #2c0f0f; }
 
-    .rec-bar {
-      display: flex; align-items: center; gap: 12px;
-      background: #081016; border: 1px solid #1e3440;
-      border-radius: 9px; padding: 10px 12px; margin-bottom: 12px;
+    .rec-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
     }
     .clock {
-      font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums;
-      color: #ffffff; flex: none; min-width: 82px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 27px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #ffffff;
+      line-height: 1;
+      min-width: 84px;
     }
-    .meter-col { flex: 1; min-width: 0; }
-    .meter-wrap {
-      height: 11px; background: #05090c; border: 1px solid #203440;
-      border-radius: 999px; overflow: hidden; margin-bottom: 5px;
+    .vu-wrap { flex: 1; min-width: 0; }
+    .vu-bg {
+      height: 10px;
+      border-radius: 999px;
+      background: #060b0f;
+      border: 1px solid #1f3340;
+      overflow: hidden;
     }
-    .meter-bar {
-      height: 100%; width: 4%; border-radius: 999px;
-      background: linear-gradient(90deg, #22c55e, #39ff14, #facc15);
-      transition: width 0.08s linear;
+    .vu-bar {
+      height: 100%;
+      width: 4%;
+      background: linear-gradient(90deg, #22c55e, #86ff73, #facc15);
+      transition: width 0.06s linear;
     }
-    .meter-meta {
-      display: flex; justify-content: space-between;
-      font-size: 11px; color: #8da9b8; font-weight: 700;
-    }
-
-    .err {
-      background: #2d0d0d; border: 1px solid #ef4444; color: #fecaca;
-      padding: 10px 12px; border-radius: 8px; font-size: 12.5px; line-height: 1.5;
-      margin-bottom: 10px; display: none;
-    }
-
-    .ai-box {
-      background: #071016; border: 1.5px solid #224455;
-      border-radius: 10px; padding: 11px; margin-bottom: 12px;
-    }
-    .ai-title {
-      font-size: 12.5px; font-weight: 900; color: #7ce2ff;
-      margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
-    }
-    .ask-row {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;
-    }
-    .text-ask {
-      display: flex; gap: 6px; margin-bottom: 10px;
-    }
-    .text-ask input {
-      flex: 1; min-width: 0; padding: 9px 10px; border-radius: 7px;
-      background: #0d171f; border: 1px solid #2a4352; color: #eef7f2;
-      font-size: 13px; font-family: inherit; outline: none;
-    }
-    .text-ask input:focus { border-color: #38bdf8; }
-    .text-ask button {
-      flex: none; min-width: 0; padding: 8px 11px; font-size: 12.5px;
+    .vu-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 11px;
+      color: #8fb0c2;
+      font-weight: 700;
     }
 
-    .ai-feed {
-      max-height: 250px; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 8px;
+    .ctrl-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 1.15fr;
+      gap: 6px;
+      margin-top: 9px;
     }
-    .ai-empty {
-      padding: 16px 10px; text-align: center; border-radius: 7px;
-      border: 1px dashed #223845; color: #809ba8; font-size: 12px; line-height: 1.55;
+    button {
+      border: 1px solid #2d4454;
+      border-radius: 8px;
+      padding: 9px 7px;
+      font-size: 12.5px;
+      font-weight: 900;
+      font-family: inherit;
+      cursor: pointer;
+      color: #eef8ff;
+      background: #152530;
+      -webkit-tap-highlight-color: transparent;
     }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-red { background: linear-gradient(180deg, #d93838, #991b1b); border-color: #f87171; color: #fff; }
+    .btn-green { background: linear-gradient(180deg, #166534, #14532d); border-color: #4ade80; color: #ecfdf5; }
+    .btn-blue { background: linear-gradient(180deg, #0369a1, #075985); border-color: #38bdf8; color: #f0f9ff; }
+    .btn-purple { background: linear-gradient(180deg, #7e22ce, #581c87); border-color: #c084fc; color: #faf5ff; }
+    .btn-gold { background: linear-gradient(180deg, #a16207, #713f12); border-color: #facc15; color: #fefce8; }
+    .pulse { animation: glow 1.1s infinite; }
+    @keyframes glow {
+      0%,100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 14px 3px rgba(239, 68, 68, 0.7); }
+    }
+
+    /* 원클릭 북마크 바 */
+    .bm-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-top: 7px;
+    }
+    .bm-btn {
+      padding: 7px 4px;
+      font-size: 11.5px;
+      font-weight: 900;
+      border-radius: 7px;
+      background: #0b161e;
+      border: 1px solid #264050;
+      color: #d7ecf7;
+    }
+    .bm-btn:hover { border-color: #4ade80; color: #ffffff; }
+
+    /* AI 음성 질문 + 통합 입력바 */
+    .ask-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 5px;
+      margin-top: 7px;
+    }
+    .input-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #2c4657;
+      background: #081118;
+      color: #eef8ff;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .input-row input:focus { outline: none; border-color: #4ade80; }
+
+    /* 하단 2탭 피드 (메모 / AI 답변) */
+    .feed-card {
+      flex: 1;
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex: none;
+    }
+    .tab-btn {
+      padding: 7px 6px;
+      font-size: 12.5px;
+      border-radius: 7px;
+      background: #0a1218;
+      border: 1px solid #213440;
+      color: #86a3b3;
+    }
+    .tab-btn.active {
+      background: #102a1d;
+      border-color: #4ade80;
+      color: #dcfce7;
+    }
+    .tab-btn.active.ai-on {
+      background: #0c2436;
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+    .feed-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-right: 2px;
+    }
+    .empty-hint {
+      text-align: center;
+      padding: 20px 10px;
+      font-size: 12px;
+      color: #7d9bad;
+      line-height: 1.65;
+      border: 1px dashed #233947;
+      border-radius: 8px;
+      background: #081016;
+    }
+
+    .memo-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #0a161c;
+      border: 1px solid #213946;
+      font-size: 12.5px;
+      line-height: 1.48;
+    }
+    .memo-item.is-dec { border-color: #4ade80; background: #091d13; }
+    .memo-item.is-issue { border-color: #fb923c; background: #1e120a; }
+    .memo-item.is-todo { border-color: #38bdf8; background: #091824; }
+    .memo-item.is-star { border-color: #facc15; background: #1c1808; }
+    .memo-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      font-weight: 800;
+      color: #8cb2c4;
+      margin-bottom: 3px;
+    }
+    .memo-tag {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #142a36;
+      color: #dff6ff;
+      font-size: 10.5px;
+    }
+    .memo-body { color: #eaf6f0; white-space: pre-wrap; word-break: break-word; font-weight: 600; }
+
     .ai-thinking {
-      padding: 10px 11px; border-radius: 7px;
-      background: #1a1606; border: 1px solid #facc15;
-      color: #fde047; font-size: 12.5px; font-weight: 800;
+      padding: 10px;
+      border-radius: 8px;
+      background: #1c1907;
+      border: 1px solid #eab308;
+      color: #fef08a;
+      font-size: 12.5px;
+      font-weight: 800;
     }
     .ai-card {
-      padding: 10px 11px; border-radius: 8px;
-      background: #0b1b26; border: 1.5px solid #38bdf8;
-      font-size: 13px; line-height: 1.55; color: #e8f7ff;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: #081926;
+      border: 1px solid #38bdf8;
+      font-size: 12.5px;
+      line-height: 1.55;
     }
-    .ai-card.tujaeng { background: #170e22; border-color: #c084fc; }
-    .ai-card.err-card { background: #290c0c; border-color: #ef4444; color: #fecaca; }
+    .ai-card.tujaeng { background: #1a0f26; border-color: #c084fc; }
+    .ai-card.err-card { background: #260d0d; border-color: #ef4444; color: #fecaca; }
     .ai-card-head {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 12px; font-weight: 900; margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 900;
+      margin-bottom: 4px;
+      color: #7dd3fc;
     }
+    .ai-card.tujaeng .ai-card-head { color: #e9d5ff; }
     .ai-q {
-      font-size: 12px; color: #fde047; font-weight: 800;
-      margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 11.5px;
+      color: #9ec0d1;
+      padding: 4px 7px;
+      margin-bottom: 6px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.28);
     }
-    .ai-body { white-space: pre-wrap; word-break: break-word; }
-    .ai-card-foot {
-      margin-top: 7px; display: flex; justify-content: flex-end; gap: 6px;
-    }
+    .ai-body { white-space: pre-wrap; word-break: break-word; color: #edf7ff; }
+    .ai-foot { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
 
-    .ctrl-grid {
-      display: grid; grid-template-columns: auto 1fr 1fr; gap: 7px;
+    .err-box {
+      display: none;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: #2b0f0f;
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      font-size: 12px;
+      line-height: 1.5;
     }
-    button, a.btn {
-      padding: 11px 10px; border-radius: 8px; border: 1.5px solid #35505e;
-      background: #17252e; color: #eef7f2; font-size: 13px; font-weight: 900;
-      cursor: pointer; text-align: center; text-decoration: none; font-family: inherit;
+    .save-link {
+      display: none;
+      text-align: center;
+      padding: 9px;
+      border-radius: 8px;
+      background: #0f291c;
+      border: 1px solid #22c55e;
+      color: #bbf7d0;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 900;
     }
-    button:active { transform: scale(0.98); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-blue { background: #0c263b; border-color: #38bdf8; color: #bae6fd; }
-    .btn-purple { background: #261438; border-color: #c084fc; color: #f3e8ff; }
-    .btn-gold { background: #2d2206; border-color: #facc15; color: #fef08a; }
-    .btn-red { background: #451010; border-color: #ef4444; color: #fecaca; }
-    .btn-green { background: #0d2f1c; border-color: #22c55e; color: #bbf7d0; }
-    .pulse { animation: pulseRec 1.1s infinite; }
-    @keyframes pulseRec {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
-      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
-    }
-    .extra-row { display: flex; gap: 8px; margin-top: 8px; }
-    .extra-row > * { flex: 1; }
+    .retry-btn { display: none; width: 100%; }
   </style>
 </head>
 <body>
-  <div class="studio">
-    <div class="top">
-      <span id="stPill" class="pill"><span class="dot"></span><span id="stText">마이크 연결 중...</span></span>
-      <div class="top-tools">
-        <button id="btnSound" type="button" class="mini-btn" onclick="toggleSpeak()">🔊 음성답변 ON</button>
-        <button id="btnStopTts" type="button" class="mini-btn stop" onclick="stopSpeak()">⏹ 말 멈춤</button>
+  <!-- 1. 상단: 녹음 상태 + 음량 + 제어 -->
+  <div class="card">
+    <div class="top-bar">
+      <div id="stPill" class="pill"><span class="dot"></span><span id="stText">마이크 연결 중...</span></div>
+      <div style="display:flex; align-items:center; gap:5px;">
+        <button id="btnSound" type="button" class="mini-btn" onclick="toggleSpeak()">🔊 소리 ON</button>
+        <button id="btnStopTts" type="button" class="mini-btn warn" style="display:none;" onclick="stopSpeak()">⏹ 멈춤</button>
+        <span id="linkTag" style="font-size:11px; color:#7fa3b8; font-weight:800;">연결 중</span>
       </div>
     </div>
 
-    <div class="rec-bar">
+    <div class="rec-row">
       <div id="clockTxt" class="clock">00:00</div>
-      <div class="meter-col">
-        <div class="meter-wrap"><div id="vuBar" class="meter-bar"></div></div>
-        <div class="meter-meta">
-          <span id="sigTxt">🎙️ 녹음 #1 · 말하면 초록 바 작동</span>
+      <div class="vu-wrap">
+        <div class="vu-bg"><div id="vuBar" class="vu-bar"></div></div>
+        <div class="vu-meta">
+          <span id="sigTxt">말하면 초록 바가 움직입니다</span>
           <span id="sizeTxt">0.0 MB</span>
         </div>
       </div>
     </div>
 
-    <div id="errBox" class="err"></div>
-
-    <!-- 회의 중 AI 부관 (이 창 안에서 질문 → 화면 답변 + 음성 재생까지 완결!) -->
-    <div class="ai-box" id="aiBox">
-      <div class="ai-title">
-        <span>🤖 회의 중 AI 부관 (여기서 바로 듣고 보기)</span>
-        <span id="linkTag" style="font-size:11px; color:#86ff73;">🔗 연동됨</span>
-      </div>
-      <div class="ask-row">
-        <button id="btnAskD" type="button" class="btn-blue" onclick="toggleQuickAsk('dangyeol')">⚡ 단결이에게 말하기</button>
-        <button id="btnAskT" type="button" class="btn-purple" onclick="toggleQuickAsk('tujaeng')">🧠 투쟁이에게 말하기</button>
-      </div>
-      <div class="text-ask">
-        <input id="txtAsk" type="text" placeholder="조용히 글로 질문하기..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendTextAsk('dangyeol');}">
-        <button type="button" class="btn-blue" onclick="sendTextAsk('dangyeol')">⚡</button>
-        <button type="button" class="btn-purple" onclick="sendTextAsk('tujaeng')">🧠</button>
-      </div>
-      <div id="aiFeed" class="ai-feed">
-        <div class="ai-empty">
-          위 <strong>[⚡ 단결이 / 🧠 투쟁이에게 말하기]</strong>를 누르고 말씀하신 뒤<br>
-          한 번 더 누르면 <strong>이 창에 바로 답이 뜨고 소리로 읽어줍니다!</strong>
-        </div>
-      </div>
-    </div>
-
-    <div class="ctrl-grid" id="ctrlRow">
-      <button id="btnPause" type="button" class="btn-gold" onclick="togglePause()">⏸</button>
-      <button id="btnSplit" type="button" class="btn-green" onclick="splitAndContinue()">➕ 저장·새 녹음</button>
+    <div id="ctrlRow" class="ctrl-row">
+      <button id="btnPause" type="button" onclick="togglePause()" title="일시정지 / 재개">⏸</button>
+      <button id="btnSplit" type="button" class="btn-green" onclick="splitAndContinue()">➕ 저장·새녹음</button>
       <button id="btnStop" type="button" class="btn-red" onclick="stopAndFinish()">■ 녹음 끝내기</button>
     </div>
 
-    <div class="extra-row">
-      <button id="btnRetry" type="button" class="btn-green" style="display:none;" onclick="initMic()">🔄 마이크 다시 연결</button>
-      <a id="btnSave" class="btn btn-gold" style="display:none;" href="#" download="">💾 녹음 파일 백업 저장</a>
+    <!-- 원클릭 북마크 (현재 녹음 시각 자동 스탬프) -->
+    <div class="bm-row">
+      <button type="button" class="bm-btn" onclick="quickMemoTag('📌 결정')">📌 결정</button>
+      <button type="button" class="bm-btn" onclick="quickMemoTag('🔥 쟁점')">🔥 쟁점</button>
+      <button type="button" class="bm-btn" onclick="quickMemoTag('✅ 할 일')">✅ 할 일</button>
+      <button type="button" class="bm-btn" onclick="quickMemoTag('⭐ 중요')">⭐ 중요</button>
     </div>
   </div>
 
+  <!-- 2. 중단: AI 음성 질문 + 1줄 통합 입력바 (메모 / 단결이 팩트 / 투쟁이 논리) -->
+  <div class="card">
+    <div class="ask-grid">
+      <button id="btnAskD" type="button" class="btn-blue" onclick="toggleQuickAsk('dangyeol')">🎙️⚡ 단결이 · 팩트</button>
+      <button id="btnAskT" type="button" class="btn-purple" onclick="toggleQuickAsk('tujaeng')">🎙️🧠 투쟁이 · 논리</button>
+    </div>
+    <div class="input-row">
+      <input id="txtInput" type="text" placeholder="메모 입력(Enter 즉시 등록) 또는 질문..." onkeydown="if(event.key==='Enter'){event.preventDefault(); sendMemoInput();}">
+      <button type="button" class="btn-green" style="padding:8px 10px;" onclick="sendMemoInput()" title="실시간 메모 등록">📝</button>
+      <button type="button" class="btn-blue" style="padding:8px 9px;" onclick="sendTextAsk('dangyeol')" title="단결이(팩트)에게 텍스트 질문">⚡</button>
+      <button type="button" class="btn-purple" style="padding:8px 9px;" onclick="sendTextAsk('tujaeng')" title="투쟁이(논리)에게 텍스트 질문">🧠</button>
+    </div>
+  </div>
+
+  <div id="errBox" class="err-box"></div>
+  <button id="btnRetry" type="button" class="btn-green retry-btn" onclick="initMic()">🔄 마이크 다시 연결</button>
+  <a id="btnSave" class="save-link" download>💾 방금 녹음 파일 PC/폰에 백업 저장</a>
+
+  <!-- 3. 하단: 실시간 메모 / AI 답변 2탭 -->
+  <div class="card feed-card">
+    <div class="tab-bar">
+      <button id="tabBtnMemo" type="button" class="tab-btn active" onclick="switchFeedTab('memo')">📝 실시간 메모 <span id="cntMemo">(0)</span></button>
+      <button id="tabBtnAi" type="button" class="tab-btn" onclick="switchFeedTab('ai')">🤖 AI 답변 <span id="cntAi">(0)</span></button>
+    </div>
+    <div id="feedList" class="feed-list"></div>
+  </div>
+
   <script>
-    const qs = new URLSearchParams(window.location.search);
-    const DATE_STR = (qs.get('date') || new Date().toISOString().slice(0, 10)).replace(/[^0-9-]/g, '') || 'meeting';
-    let clipIndex = Math.max(1, Number(qs.get('clip') || 1));
+    const params = new URLSearchParams(window.location.search);
+    const DATE_STR = params.get('date') || new Date().toISOString().slice(0, 10);
+    const ROLE_NAME = params.get('role') || '참석자';
+    const TITLE_STR = params.get('title') || '실시간 회의';
+    let clipIndex = Math.max(1, Number(params.get('clip') || 1));
+    document.title = '🎙️ ' + TITLE_STR;
 
-    let rec = null, stream = null, chunks = [], totalBytes = 0, sec = 0, maxRms = 0;
+    let stream = null, rec = null, audioCtx = null, rafId = 0;
+    let chunks = [], totalBytes = 0, sec = 0, maxRms = 0;
     let timerId = null, paused = false, stopped = false, keepGoingAfterStop = false;
-    let stt = null, sttRestart = null, audioCtx = null, rafId = null;
-    let askRec = null, askStream = null, askChunks = [], askMode = '', askSec = 0, askTimer = null;
-    let autoSpeak = true, ttsSpeaking = false, aiItems = [], thinkingLabel = '';
+    let stt = null, sttRestart = null, ttsSpeaking = false, autoSpeak = true;
+    let askRec = null, askStream = null, askChunks = [], askMode = 'dangyeol', askTimer = null, askSec = 0;
 
+    let activeTab = 'memo'; // 'memo' | 'ai'
+    let thinkingLabel = '';
+    let memos = [];
+    let aiItems = [];
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function fmt(s) {
+      return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }
+    function nowHm() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
     function hasOpener() {
       try { return Boolean(window.opener && !window.opener.closed); } catch (e) { return false; }
     }
-    function post(obj) {
+    function post(payload) {
       try {
         if (window.opener && !window.opener.closed) {
-          window.opener.postMessage(obj, '*');
+          window.opener.postMessage(payload, '*');
           return true;
         }
       } catch (e) {}
       return false;
     }
-    function fmt(s) {
-      return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-    }
     function bestMime() {
-      if (typeof MediaRecorder === 'undefined') return '';
-      const arr = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
-      for (let i = 0; i < arr.length; i++) {
-        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(arr[i])) return arr[i];
+      const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+      for (let i = 0; i < list.length; i++) {
+        try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
       }
       return '';
     }
-    function esc(s) {
-      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    function switchFeedTab(tab) {
+      activeTab = tab === 'ai' ? 'ai' : 'memo';
+      document.getElementById('tabBtnMemo').className = 'tab-btn' + (activeTab === 'memo' ? ' active' : '');
+      document.getElementById('tabBtnAi').className = 'tab-btn' + (activeTab === 'ai' ? ' active ai-on' : '');
+      renderFeed();
+    }
+
+    function renderFeed() {
+      document.getElementById('cntMemo').textContent = '(' + memos.length + ')';
+      document.getElementById('cntAi').textContent = '(' + aiItems.length + ')';
+      const box = document.getElementById('feedList');
+
+      if (activeTab === 'memo') {
+        if (!memos.length) {
+          box.innerHTML = '<div class="empty-hint">위 <strong>[📌 결정 · 🔥 쟁점 · ✅ 할 일]</strong>을 누르거나<br>입력창에 메모를 치고 <strong>Enter</strong>를 누르면<br>녹음 시각과 함께 공동 회의방에 바로 기록됩니다!</div>';
+          return;
+        }
+        box.innerHTML = memos.slice().reverse().map(function(m) {
+          let cls = '';
+          if (String(m.tag || '').indexOf('결정') >= 0) cls = 'is-dec';
+          else if (String(m.tag || '').indexOf('쟁점') >= 0) cls = 'is-issue';
+          else if (String(m.tag || '').indexOf('할 일') >= 0) cls = 'is-todo';
+          else if (String(m.tag || '').indexOf('중요') >= 0) cls = 'is-star';
+          return '<div class="memo-item ' + cls + '">' +
+            '<div class="memo-meta">' +
+              '<span class="memo-tag">' + esc(m.tag || '📝 메모') + '</span>' +
+              (m.recTime ? '<span style="color:#86ff73;">⏱ ' + esc(m.recTime) + '</span>' : '') +
+              '<span>' + esc(m.author || ROLE_NAME) + '</span>' +
+              '<span style="margin-left:auto; opacity:.75;">' + esc(m.at || '') + '</span>' +
+            '</div>' +
+            '<div class="memo-body">' + esc(m.text) + '</div>' +
+          '</div>';
+        }).join('');
+        return;
+      }
+
+      let html = '';
+      if (thinkingLabel) {
+        html += '<div class="ai-thinking">⏳ ' + esc(thinkingLabel) + '</div>';
+      }
+      if (!aiItems.length && !thinkingLabel) {
+        box.innerHTML = '<div class="empty-hint"><strong>[🎙️⚡ 단결이 · 팩트]</strong> → 확인된 사실값만 보고<br><strong>[🎙️🧠 투쟁이 · 논리]</strong> → [사실]과 [의견·논리] 분리 분석<br>답변이 오면 이 창에 바로 뜨고 소리로 읽어줍니다!</div>';
+        return;
+      }
+      aiItems.forEach(function(it, idx) {
+        const cls = it.isError ? 'err-card' : (it.mode === 'tujaeng' ? 'tujaeng' : '');
+        const who = it.isError ? '⚠️ 오류' : (it.mode === 'tujaeng' ? '🧠 투쟁이 (사실·논리)' : (it.mode === 'both' ? '⚔️ 합동 답변' : '⚡ 단결이 (팩트)'));
+        html += '<div class="ai-card ' + cls + '">' +
+          '<div class="ai-card-head"><span>' + who + '</span><span style="opacity:.75; font-size:11px;">' + esc(it.at) + '</span></div>' +
+          (it.question ? '<div class="ai-q">🎙️ ' + esc(it.question) + '</div>' : '') +
+          '<div class="ai-body">' + esc(it.reply) + '</div>' +
+          (!it.isError ? (
+            '<div class="ai-foot">' +
+              '<button type="button" class="mini-btn" onclick="speakIdx(' + idx + ')">🔊 다시 듣기</button>' +
+              '<button type="button" class="mini-btn" style="color:#bbf7d0; border-color:#4ade80;" onclick="pinAiToMemo(' + idx + ')">📌 메모로 고정</button>' +
+            '</div>'
+          ) : '') +
+        '</div>';
+      });
+      box.innerHTML = html;
+      box.scrollTop = 0;
+    }
+
+    function sendMemoPayload(tag, text) {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      const recTime = fmt(sec);
+      const localItem = { id: 'LOC_' + Date.now(), author: ROLE_NAME, tag: tag || '📝 메모', text: clean, recTime: recTime, at: nowHm() };
+      memos.push(localItem);
+      if (memos.length > 80) memos = memos.slice(-80);
+      switchFeedTab('memo');
+      post({ type: 'UNION_MIC_MEMO', tag: localItem.tag, text: localItem.text, recTime: recTime });
+    }
+
+    function sendMemoInput() {
+      const inp = document.getElementById('txtInput');
+      const v = (inp.value || '').trim();
+      if (!v) return;
+      inp.value = '';
+      sendMemoPayload('📝 메모', v);
+    }
+
+    function quickMemoTag(tag) {
+      const inp = document.getElementById('txtInput');
+      const v = (inp.value || '').trim();
+      if (v) {
+        inp.value = '';
+        sendMemoPayload(tag, v);
+      } else {
+        sendMemoPayload(tag, tag.replace(/^[^\s]+\s*/, '') + ' 지점 북마크 (녹음 ' + fmt(sec) + ')');
+      }
+    }
+
+    function pinAiToMemo(idx) {
+      const it = aiItems[idx];
+      if (!it || !it.reply) return;
+      const who = it.mode === 'tujaeng' ? '투쟁이' : '단결이';
+      sendMemoPayload('🤖 ' + who, it.reply.slice(0, 600));
     }
 
     function toggleSpeak() {
       autoSpeak = !autoSpeak;
       const b = document.getElementById('btnSound');
       b.className = 'mini-btn' + (autoSpeak ? '' : ' off');
-      b.textContent = autoSpeak ? '🔊 음성답변 ON' : '🔇 음성답변 OFF';
+      b.textContent = autoSpeak ? '🔊 소리 ON' : '🔇 소리 OFF';
       if (!autoSpeak) stopSpeak();
     }
 
@@ -263,7 +571,7 @@
         .replace(/\n+/g, '. ')
         .replace(/\s+/g, ' ')
         .trim()
-        .slice(0, 1000);
+        .slice(0, 1200);
     }
 
     function speakText(txt) {
@@ -298,30 +606,6 @@
       ttsSpeaking = false;
       document.getElementById('btnStopTts').style.display = 'none';
       if (!stopped && !paused && !askRec) setTimeout(startStt, 300);
-    }
-
-    function renderAiFeed() {
-      const box = document.getElementById('aiFeed');
-      let html = '';
-      if (thinkingLabel) {
-        html += '<div class="ai-thinking">⏳ ' + esc(thinkingLabel) + '</div>';
-      }
-      if (!aiItems.length && !thinkingLabel) {
-        box.innerHTML = '<div class="ai-empty">위 <strong>[⚡ 단결이 / 🧠 투쟁이에게 말하기]</strong>를 누르고 말씀하신 뒤<br>한 번 더 누르면 <strong>이 창에 바로 답이 뜨고 소리로 읽어줍니다!</strong></div>';
-        return;
-      }
-      aiItems.forEach(function(it, idx) {
-        const cls = it.isError ? 'err-card' : (it.mode === 'tujaeng' ? 'tujaeng' : '');
-        const who = it.isError ? '⚠️ 오류' : (it.mode === 'tujaeng' ? '🧠 투쟁이 답변' : (it.mode === 'both' ? '⚔️ 합동 답변' : '⚡ 단결이 답변'));
-        html += '<div class="ai-card ' + cls + '">' +
-          '<div class="ai-card-head"><span>' + who + '</span><span style="opacity:.7;font-size:11px;">' + esc(it.at) + '</span></div>' +
-          (it.question ? '<div class="ai-q">🎙️ ' + esc(it.question) + '</div>' : '') +
-          '<div class="ai-body">' + esc(it.reply) + '</div>' +
-          (!it.isError ? '<div class="ai-card-foot"><button type="button" class="mini-btn" onclick="speakIdx(' + idx + ')">🔊 다시 듣기</button></div>' : '') +
-        '</div>';
-      });
-      box.innerHTML = html;
-      box.scrollTop = 0;
     }
 
     function speakIdx(idx) {
@@ -415,39 +699,36 @@
     function setAskIdle() {
       const bd = document.getElementById('btnAskD');
       const bt = document.getElementById('btnAskT');
-      bd.className = 'btn-blue'; bd.textContent = '⚡ 단결이에게 말하기'; bd.disabled = false;
-      bt.className = 'btn-purple'; bt.textContent = '🧠 투쟁이에게 말하기'; bt.disabled = false;
+      bd.className = 'btn-blue'; bd.textContent = '🎙️⚡ 단결이 · 팩트'; bd.disabled = false;
+      bt.className = 'btn-purple'; bt.textContent = '🎙️🧠 투쟁이 · 논리'; bt.disabled = false;
     }
 
     function sendTextAsk(mode) {
-      const inp = document.getElementById('txtAsk');
+      const inp = document.getElementById('txtInput');
       const q = (inp.value || '').trim();
       if (!q) return;
+      switchFeedTab('ai');
       if (!hasOpener()) {
         thinkingLabel = '';
-        aiItems.unshift({ mode: mode, question: q, reply: '본 창(노조 사령부)과 연결이 끊겨 있습니다. 본 창에서 마이크 창을 다시 열어주세요.', at: nowHm(), isError: true });
-        renderAiFeed();
+        aiItems.unshift({ mode: mode, question: q, reply: '본 창과 연결이 끊겨 있습니다. 본 창에서 녹음실 창을 다시 열어주세요.', at: nowHm(), isError: true });
+        renderFeed();
         return;
       }
       inp.value = '';
       stopSpeak();
-      thinkingLabel = (mode === 'tujaeng' ? '🧠 투쟁이' : '⚡ 단결이') + '가 답변을 작성 중입니다...';
-      renderAiFeed();
+      thinkingLabel = (mode === 'tujaeng' ? '🧠 투쟁이가 [사실]과 [의견·논리]를 정리 중...' : '⚡ 단결이가 확인된 사실값만 검색 중...');
+      renderFeed();
       post({ type: 'UNION_MIC_TEXT_ASK', mode: mode, text: q });
-    }
-
-    function nowHm() {
-      const d = new Date();
-      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     }
 
     function toggleQuickAsk(mode) {
       if (!stream || stopped) return;
       if (askRec && askRec.state === 'recording') { askRec.stop(); return; }
+      switchFeedTab('ai');
       if (!hasOpener()) {
         thinkingLabel = '';
-        aiItems.unshift({ mode: mode, question: '', reply: '본 창(노조 사령부)과 연결이 끊겨 있습니다. 본 창에서 마이크 창을 다시 열어주세요.', at: nowHm(), isError: true });
-        renderAiFeed();
+        aiItems.unshift({ mode: mode, question: '', reply: '본 창과 연결이 끊겨 있습니다. 본 창에서 녹음실 창을 다시 열어주세요.', at: nowHm(), isError: true });
+        renderFeed();
         return;
       }
       stopSpeak();
@@ -460,8 +741,8 @@
         askStream = typeof stream.clone === 'function' ? stream.clone() : stream;
         askRec = new MediaRecorder(askStream, mime ? { mimeType: mime } : undefined);
       } catch (e) {
-        aiItems.unshift({ mode: mode, question: '', reply: '음성 질문 녹음 시작 실패: ' + e.message, at: nowHm(), isError: true });
-        renderAiFeed();
+        aiItems.unshift({ mode: mode, question: '', reply: '음성 질문 시작 실패: ' + e.message, at: nowHm(), isError: true });
+        renderFeed();
         return;
       }
 
@@ -480,12 +761,12 @@
 
         if (blob.size < 400) {
           thinkingLabel = '';
-          aiItems.unshift({ mode: curMode, question: '', reply: '녹음된 질문이 너무 짧습니다. 버튼을 누르고 1초 이상 말씀하신 뒤 다시 눌러주세요.', at: nowHm(), isError: true });
-          renderAiFeed();
+          aiItems.unshift({ mode: curMode, question: '', reply: '질문이 너무 짧습니다. 버튼을 누르고 1초 이상 말씀하신 뒤 다시 눌러주세요.', at: nowHm(), isError: true });
+          renderFeed();
           return;
         }
-        thinkingLabel = (curMode === 'tujaeng' ? '🧠 투쟁이' : '⚡ 단결이') + '가 방금 음성을 듣고 답변 작성 중...';
-        renderAiFeed();
+        thinkingLabel = (curMode === 'tujaeng' ? '🧠 투쟁이가 [사실]과 [의견·논리]를 작성 중...' : '⚡ 단결이가 확인된 사실값만 검색 중...');
+        renderFeed();
 
         const fr = new FileReader();
         fr.onload = function() {
@@ -500,7 +781,7 @@
       const activeBtn = document.getElementById(mode === 'tujaeng' ? 'btnAskT' : 'btnAskD');
       const otherBtn = document.getElementById(mode === 'tujaeng' ? 'btnAskD' : 'btnAskT');
       activeBtn.className = 'btn-red pulse';
-      activeBtn.textContent = '🔴 듣는 중 00:00 (다시 눌러 전송)';
+      activeBtn.textContent = '🔴 듣는 중 00:00 (눌러 전송)';
       otherBtn.disabled = true;
 
       clearInterval(askTimer);
@@ -517,7 +798,7 @@
       document.getElementById('sizeTxt').textContent = '0.0 MB';
       document.getElementById('sigTxt').textContent = '🎙️ 녹음 #' + clipIndex + ' · 말하면 초록 바 작동';
       document.getElementById('stPill').className = 'pill live';
-      document.getElementById('stText').textContent = '녹음 #' + clipIndex + ' 진행 중';
+      document.getElementById('stText').textContent = '녹음 #' + clipIndex;
       document.getElementById('btnPause').textContent = '⏸';
 
       const mime = bestMime();
@@ -543,7 +824,8 @@
     function initMic() {
       document.getElementById('errBox').style.display = 'none';
       document.getElementById('btnRetry').style.display = 'none';
-      document.getElementById('linkTag').textContent = hasOpener() ? '🔗 사령부 연동됨' : '💾 단독 녹음';
+      document.getElementById('linkTag').textContent = hasOpener() ? '🔗 공동방 연동' : '💾 단독 녹음';
+      renderFeed();
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
         showErr('UNSUPPORTED', '이 브라우저는 웹 녹음을 지원하지 않습니다.');
@@ -582,7 +864,7 @@
         startStt();
         b.textContent = '⏸';
         st.className = 'pill live';
-        tx.textContent = '녹음 #' + clipIndex + ' 진행 중';
+        tx.textContent = '녹음 #' + clipIndex;
       }
     }
     function togglePause() { setPaused(!paused); }
@@ -674,18 +956,10 @@
         if (continueNext) {
           clipIndex++;
           startNewClipRecorder();
-          aiItems.unshift({
-            mode: 'dangyeol',
-            question: '',
-            reply: '✅ 녹음 #' + savedIndex + ' (' + fmt(savedSec) + ')을 사령부에 저장했습니다! 녹음 #' + clipIndex + '을 이어서 시작합니다.',
-            at: nowHm(),
-            isError: false
-          });
-          renderAiFeed();
         } else if (sent) {
           document.getElementById('stPill').className = 'pill ' + (hadVoice ? 'live' : 'paused');
-          document.getElementById('stText').textContent = hadVoice ? '전송 완료!' : '무음 의심';
-          if (hadVoice) setTimeout(function() { try { window.close(); } catch (e) {} }, 1600);
+          document.getElementById('stText').textContent = hadVoice ? '저장 완료!' : '무음 의심';
+          if (hadVoice) setTimeout(function() { try { window.close(); } catch (e) {} }, 1500);
         }
       };
       fr.readAsDataURL(blob);
@@ -696,9 +970,17 @@
       if (!d || typeof d !== 'object') return;
       if (d.type === 'UNION_MAIN_PAUSE') setPaused(d.paused);
       else if (d.type === 'UNION_MAIN_STOP') stopAndFinish();
-      else if (d.type === 'UNION_MAIN_AI_THINKING') {
+      else if (d.type === 'UNION_MAIN_ROOM_SYNC') {
+        if (Array.isArray(d.memos)) memos = d.memos;
+        if (Array.isArray(d.qas) && d.qas.length > aiItems.length) {
+          aiItems = d.qas.slice().reverse().map(function(q) {
+            return { mode: q.mode || 'dangyeol', question: q.question || '', reply: q.reply || '', at: q.at || '', isError: false };
+          });
+        }
+        renderFeed();
+      } else if (d.type === 'UNION_MAIN_AI_THINKING') {
         thinkingLabel = d.label || 'AI가 답변을 준비 중입니다...';
-        renderAiFeed();
+        switchFeedTab('ai');
       } else if (d.type === 'UNION_MAIN_AI_REPLY') {
         thinkingLabel = '';
         aiItems.unshift({
@@ -708,8 +990,8 @@
           at: nowHm(),
           isError: Boolean(d.error)
         });
-        if (aiItems.length > 20) aiItems = aiItems.slice(0, 20);
-        renderAiFeed();
+        if (aiItems.length > 25) aiItems = aiItems.slice(0, 25);
+        switchFeedTab('ai');
         if (!d.error && autoSpeak && d.reply) {
           speakText(d.reply);
         }
